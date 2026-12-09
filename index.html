@@ -2840,6 +2840,45 @@
     .smsf-panel.over .smsf-warn { display: block; }
     .smsf-note { font-size: 11px; color: var(--light); margin-bottom: 9px; }
 
+    /* ── Exclude from recommendation ── */
+    .exc-wrap {
+      margin-top: 16px; padding: 16px 18px;
+      border: 1.5px solid rgba(235,163,128,.45); border-radius: 14px;
+      background: rgba(253,241,234,.45);
+    }
+    .exc-title { font-size: 13px; font-weight: 800; color: var(--navy); margin-bottom: 3px; }
+    .exc-sub { font-size: 11.5px; color: var(--light); margin-bottom: 12px; }
+    .exc-row { display: flex; align-items: flex-start; gap: 10px; flex-wrap: wrap; padding: 9px 0; border-top: 1px solid rgba(235,163,128,.3); }
+    .exc-row:first-of-type { border-top: none; }
+    .exc-check { display: flex; align-items: center; gap: 7px; min-width: 210px; font-size: 13px; font-weight: 600; color: var(--navy); cursor: pointer; }
+    .exc-check input { width: 16px; height: 16px; cursor: pointer; accent-color: var(--peach2); flex-shrink: 0; }
+    .exc-fields { display: none; flex: 1; gap: 8px; flex-wrap: wrap; min-width: 260px; }
+    .exc-row.on .exc-fields { display: flex; }
+    .exc-fields select, .exc-fields input {
+      padding: 7px 9px; font-size: 12.5px; border: 1.5px solid var(--border);
+      border-radius: 8px; font-family: inherit; background: #fff;
+    }
+    .exc-fields select { min-width: 190px; }
+    .exc-fields input { flex: 1; min-width: 180px; }
+    .exc-row.on .exc-check { color: var(--peach2); }
+    .exc-none { font-size: 12px; color: var(--light); font-style: italic; }
+
+    /* Excluded cover cards on the results screen */
+    .cover-card.excluded { opacity: .58; filter: grayscale(.75); position: relative; }
+    .cover-card.excluded .cc-amt { text-decoration: line-through; text-decoration-thickness: 2px; }
+    .cc-exc-badge {
+      display: none; margin-top: 10px; padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,.18);
+    }
+    .cover-card.excluded .cc-exc-badge { display: block; }
+    .cc-exc-tag {
+      display: inline-block; font-size: 9.5px; font-weight: 800; letter-spacing: 1.4px;
+      text-transform: uppercase; padding: 3px 9px; border-radius: 20px;
+      background: rgba(235,163,128,.22); border: 1px solid rgba(235,163,128,.55);
+      color: var(--peach); margin-bottom: 5px;
+    }
+    .cc-exc-why { font-size: 11.5px; line-height: 1.5; color: rgba(222,245,255,.75); }
+
     /* Joint mode collapses to a single client box (used for both calcs).
      * Only relevant when partner-calc is on. */
     .f.asset-row-wrap.has-partner[data-joint="yes"] .asset-pair-lbl { display: none !important; }
@@ -5583,6 +5622,7 @@
               <div class="cc-lbl">● Life Cover (Death)</div>
               <div class="cc-amt" id="r-life">$0</div>
               <div class="cc-desc">Lump sum to clear debts, replace income and support your family.</div>
+              <div class="cc-exc-badge"><span class="cc-exc-tag">Excluded</span><div class="cc-exc-why" id="exc-why-life"></div></div>
             </div>
             <div class="cover-card c2" id="card-tpd">
               <div class="cc-lbl">● Total & Permanent Disability</div>
@@ -5601,6 +5641,7 @@
                   </label>
                 </div>
               </div>
+              <div class="cc-exc-badge"><span class="cc-exc-tag">Excluded</span><div class="cc-exc-why" id="exc-why-tpd"></div></div>
             </div>
             <div class="cover-card c3" id="card-ip">
               <div class="cc-lbl">● Income Protection</div>
@@ -5620,18 +5661,27 @@
                 <div style="font-size:11px;color:var(--light);line-height:1.5">Employer super contributions lost while
                   on claim</div>
               </div>
+              <div class="cc-exc-badge"><span class="cc-exc-tag">Excluded</span><div class="cc-exc-why" id="exc-why-ip"></div></div>
             </div>
             <div class="cover-card c4" id="card-trauma">
               <div class="cc-lbl">● Trauma Cover</div>
               <div class="cc-amt" id="r-trauma">$0</div>
               <div class="cc-desc">Lump sum on diagnosis of cancer, heart attack, stroke or other trauma events.</div>
               <div id="r-trauma-nil" style="display:none;margin-top:8px;font-size:11px;color:rgba(222,245,255,.45);font-style:italic">No trauma inputs entered – enter medical costs or debt repayments to generate a figure.</div>
+              <div class="cc-exc-badge"><span class="cc-exc-tag">Excluded</span><div class="cc-exc-why" id="exc-why-trauma"></div></div>
             </div>
             <div class="cover-card full-w hidden" id="card-child-trauma">
               <div class="cc-lbl">● Child Trauma Cover</div>
               <div class="cc-amt" id="r-child-trauma">$0 <span style="font-size:14px;font-weight:500;opacity:0.7">per child</span></div>
               <div class="cc-desc" style="margin-top:4px;margin-bottom:0">Final sum subject to client discussion.</div>
+              <div class="cc-exc-badge"><span class="cc-exc-tag">Excluded</span><div class="cc-exc-why" id="exc-why-childTrauma"></div></div>
             </div>
+          </div>
+          <!-- Exclude from recommendation – advice-level, does not change the figures -->
+          <div class="exc-wrap" id="exc-wrap">
+            <div class="exc-title">Exclude from Recommendation</div>
+            <div class="exc-sub">Tick any cover you are not recommending and give a reason. The need is still calculated and shown &ndash; the reason appears on the client report.</div>
+            <div id="exc-rows"></div>
           </div>
           <div class="bk-grid">
             <div class="bkwrap">
@@ -6353,6 +6403,9 @@
       }
       // Set lastResult so downstream buttons (save/PDF) use active tab's data
       lastResult = r;
+      // Must come after lastResult is repointed — exclusions are read off it, so
+      // rendering earlier would show the previous tab's exclusions.
+      renderExclusionPanel();
     }
 
     // Utility renderer used for cached results (module-scoped fmt via closure not accessible, so we replicate)
@@ -6398,6 +6451,123 @@
         : lifeBreakdownBase;
       renderBkTableCached('bk-body', newLifeBreakdown, false);
       lastResult.breakdown = newLifeBreakdown;
+    }
+
+    // ═════ EXCLUDE FROM RECOMMENDATION ═════
+    // Advice-level only: exclusions never change the calculated figures. The need is
+    // still shown, stamped EXCLUDED with the adviser's reason, so the file shows the
+    // need was identified and consciously not proceeded with.
+    // Stored on each result's own inputs blob, so a dual calc gets per-person exclusions.
+    const EXCLUSION_REASONS = [
+      'Client declined',
+      'Affordability',
+      'Already adequately covered',
+      'Uninsurable / pre-existing condition',
+      'Outside scope of this advice',
+      'Deferred to later review',
+      'Other'
+    ];
+    const COVER_KEYS = [
+      { key: 'life',        label: 'Life Cover',          card: 'card-life' },
+      { key: 'tpd',         label: 'TPD Cover',           card: 'card-tpd' },
+      { key: 'ip',          label: 'Income Protection',   card: 'card-ip' },
+      { key: 'trauma',      label: 'Trauma Cover',        card: 'card-trauma' },
+      { key: 'childTrauma', label: 'Child Trauma Cover',  card: 'card-child-trauma' }
+    ];
+    let _lastSavedEntryId = null;
+
+    function getExclusions() {
+      if (!lastResult) return {};
+      if (!lastResult.inputs) lastResult.inputs = {};
+      if (!lastResult.inputs.exclusions) lastResult.inputs.exclusions = {};
+      return lastResult.inputs.exclusions;
+    }
+    // Reason line as it appears on screen and in the PDF
+    function exclusionText(e) {
+      if (!e) return '';
+      const r = e.reason || '';
+      const d = (e.detail || '').trim();
+      if (r && d) return r + ' – ' + d;
+      return d || r || 'No reason recorded';
+    }
+    function activeExclusions(inp) {
+      const ex = (inp && inp.exclusions) || {};
+      return COVER_KEYS.filter(c => ex[c.key] && ex[c.key].on)
+        .map(c => ({ key: c.key, label: c.label, text: exclusionText(ex[c.key]) }));
+    }
+
+    function toggleExclude(key, on) {
+      const ex = getExclusions();
+      if (!ex[key]) ex[key] = { on: false, reason: '', detail: '' };
+      ex[key].on = !!on;
+      if (on && !ex[key].reason) ex[key].reason = EXCLUSION_REASONS[0];
+      const row = document.getElementById('exc-row-' + key);
+      if (row) row.classList.toggle('on', !!on);
+      applyExclusionsToCards();
+      persistExclusions();
+    }
+    function setExcludeField(key, field, val) {
+      const ex = getExclusions();
+      if (!ex[key]) ex[key] = { on: true, reason: '', detail: '' };
+      ex[key][field] = val;
+      applyExclusionsToCards();
+      persistExclusions();
+    }
+
+    function renderExclusionPanel() {
+      const host = document.getElementById('exc-rows');
+      const wrap = document.getElementById('exc-wrap');
+      if (!host || !wrap) return;
+      if (!lastResult) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      const ex = getExclusions();
+      // Child trauma only offered when the card is actually in play
+      const ctCard = document.getElementById('card-child-trauma');
+      const ctShown = ctCard && !ctCard.classList.contains('hidden');
+      const rows = COVER_KEYS.filter(c => c.key !== 'childTrauma' || ctShown);
+      host.innerHTML = rows.map(c => {
+        const e = ex[c.key] || { on: false, reason: '', detail: '' };
+        const opts = EXCLUSION_REASONS.map(r =>
+          '<option value="' + escapeHTML(r) + '"' + (e.reason === r ? ' selected' : '') + '>' + escapeHTML(r) + '</option>'
+        ).join('');
+        return '<div class="exc-row' + (e.on ? ' on' : '') + '" id="exc-row-' + c.key + '">'
+          + '<label class="exc-check"><input type="checkbox"' + (e.on ? ' checked' : '')
+          + ' onchange="toggleExclude(\'' + c.key + '\',this.checked)">' + escapeHTML(c.label) + '</label>'
+          + '<div class="exc-fields">'
+          + '<select onchange="setExcludeField(\'' + c.key + '\',\'reason\',this.value)">' + opts + '</select>'
+          + '<input type="text" placeholder="Add detail (optional)" value="' + escapeHTML(e.detail || '')
+          + '" oninput="setExcludeField(\'' + c.key + '\',\'detail\',this.value)">'
+          + '</div></div>';
+      }).join('');
+      applyExclusionsToCards();
+    }
+
+    function applyExclusionsToCards() {
+      const ex = (lastResult && lastResult.inputs && lastResult.inputs.exclusions) || {};
+      COVER_KEYS.forEach(c => {
+        const card = document.getElementById(c.card);
+        if (!card) return;
+        const on = !!(ex[c.key] && ex[c.key].on);
+        card.classList.toggle('excluded', on);
+        const why = document.getElementById('exc-why-' + c.key);
+        if (why) why.textContent = on ? exclusionText(ex[c.key]) : '';
+      });
+    }
+
+    // Exclusions are set after the auto-save, so push them into the stored entry
+    function persistExclusions() {
+      if (!_lastSavedEntryId || !currentUser || !HISTORY[currentUser.id]) return;
+      const entry = HISTORY[currentUser.id].find(h => h.id === _lastSavedEntryId);
+      if (!entry || !entry.inputs) return;
+      if (dualResult && dualResult.client && dualResult.partner) {
+        entry.inputs.exclusions = (dualResult.client.inputs || {}).exclusions || {};
+        if (entry.inputs._partnerInputs) {
+          entry.inputs._partnerInputs.exclusions = (dualResult.partner.inputs || {}).exclusions || {};
+        }
+      } else {
+        entry.inputs.exclusions = (lastResult && lastResult.inputs && lastResult.inputs.exclusions) || {};
+      }
+      try { persistSaveHistory(currentUser.id, entry); } catch (e) { /* non-fatal */ }
     }
 
     // Client-facing SMSF ownership breakdown on the results screen
@@ -7122,16 +7292,19 @@
       const pack = res => {
         const r = (res && res.results) || {};
         const i = (res && res.inputs) || {};
+        // Excluded covers aren't quoted — don't prefill them
+        const ex = i.exclusions || {};
+        const inc = (k, v) => (ex[k] && ex[k].on) ? '' : v;
         return {
           name:   i.client || '',
           sex:    i.gender || '',
           smoker: i.smoker || '',
           income: num(i.income),
-          life:   num(r.life),
-          tpd:    num(r.tpd),
-          trauma: num(r.trauma),
-          ip:     num(r.ip),
-          child:  r.childTraumaEligible ? num(r.childTrauma) : ''
+          life:   inc('life',   num(r.life)),
+          tpd:    inc('tpd',    num(r.tpd)),
+          trauma: inc('trauma', num(r.trauma)),
+          ip:     inc('ip',     num(r.ip)),
+          child:  inc('childTrauma', r.childTraumaEligible ? num(r.childTrauma) : '')
         };
       };
       const payload = (dualResult && dualResult.client && dualResult.partner)
@@ -7609,6 +7782,7 @@
       };
       HISTORY[currentUser.id].unshift(entry);
       persistSaveHistory(currentUser.id, entry);
+      _lastSavedEntryId = entry.id;
       updateHistCount();
       const btn = document.getElementById('save-calc-btn');
       btn.textContent = '✓ Saved!';
@@ -8485,6 +8659,14 @@
         sf('p-managed', p.managed);
       }
 
+      // Carry the saved exclusions through to the next calculation
+      _pendingExclusions = {
+        client: (mode === 'partner' && entry.inputs._partnerInputs)
+          ? (entry.inputs._partnerInputs.exclusions || null)
+          : (entry.inputs.exclusions || null),
+        partner: (entry.inputs._partnerInputs && entry.inputs._partnerInputs.exclusions) || null
+      };
+
       goStep(1);
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -8711,6 +8893,12 @@
           ['Shares' + js('shares'), money(i.shares)],
           ['Managed Funds' + js('managed'), money(i.managed)]
         ]);
+
+        const _excList = activeExclusions(i);
+        if (_excList.length) {
+          section('Excluded from Recommendation',
+            _excList.map(e => [e.label, e.text]), true);
+        }
 
         const smsfAny = (Array.isArray(i.smsfAssets) && i.smsfAssets.length)
           || (Array.isArray(i.smsfDebts) && i.smsfDebts.length);
@@ -9311,6 +9499,7 @@
     // 'single' = no partner calc; 'client' = client pass of dual; 'partner' = partner pass of dual.
     let _currentCalcPass = 'single';
     let _dualCalcClientIncome = 0; // client's income captured before partner field swap, used for partner's carer cost
+    let _pendingExclusions = null; // { client, partner } seeded when a saved calculation is loaded
 
     function runCalcWithValidation() {
       if (!validateInputs()) return;
@@ -9356,6 +9545,7 @@
           };
           HISTORY[currentUser.id].unshift(dualEntry);
           persistSaveHistory(currentUser.id, dualEntry);
+          _lastSavedEntryId = dualEntry.id;
           updateHistCount();
           updateStreakBadge();
           const _sb = document.getElementById('save-calc-btn');
@@ -9372,12 +9562,14 @@
         const pNameEl = document.getElementById('cp-tab-partner-name'); if (pNameEl) pNameEl.textContent = pName;
         // Default active tab: client
         switchResultTab('client');
+        _pendingExclusions = null;   // consumed by both passes
       } else {
         dualResult = null;
         _currentCalcPass = 'single';
         const tabBar = document.getElementById('cp-tab-bar');
         if (tabBar) tabBar.classList.add('hidden');
         runCalc();
+        _pendingExclusions = null;   // consumed
       }
     }
 
@@ -9809,6 +10001,16 @@
         }, {})
       };
 
+      // Carry exclusions across a recalc, or restore them from a loaded calculation.
+      // A loaded calc wins; otherwise a single recalc keeps what's on screen.
+      let _seedExc = null;
+      if (_pendingExclusions) {
+        _seedExc = (_currentCalcPass === 'partner') ? _pendingExclusions.partner : _pendingExclusions.client;
+      } else if (_currentCalcPass === 'single' && lastResult && lastResult.inputs) {
+        _seedExc = lastResult.inputs.exclusions || null;
+      }
+      if (_seedExc) { try { inputs.exclusions = JSON.parse(JSON.stringify(_seedExc)); } catch (e) {} }
+
       lastResult = { results, breakdown, tpdBreakdown, tpdBreakdownRaw, tpdBreakdownWithTopUp, ipBreakdown, traumaBreakdown, inputs };
 
       // Render result cards with count-up animation
@@ -9985,6 +10187,7 @@
           };
           HISTORY[currentUser.id].unshift(entry);
           persistSaveHistory(currentUser.id, entry);
+          _lastSavedEntryId = entry.id;
           updateHistCount();
           updateStreakBadge();
           saveBtn.textContent = '✓ Auto-saved';
@@ -9995,6 +10198,7 @@
           saveBtn.classList.remove('saved');
         }
       }
+      if (_currentCalcPass !== 'partner') renderExclusionPanel();
     }
 
     function resetAllFields() {
@@ -10061,6 +10265,9 @@
       // SMSF split back to off/empty
       smsfAssets = []; smsfDebts = []; smsfCpct = 100; smsfPpct = 0;
       if (typeof toggleSmsf === 'function') toggleSmsf(false);
+      // Clear any exclusions carried from a loaded calculation
+      _pendingExclusions = null;
+      _lastSavedEntryId = null;
       tbState = { 's-gender': 'male', 's-smoker': 'no', 's-incpct': String(CFG.ipct), 'tpd-ownsres': 'yes', 'p-gender': 'male', 'p-smoker': 'no' };
       document.querySelectorAll('#sc-1 .tbg').forEach(g => {
         g.querySelectorAll('.tb').forEach((b, i) => b.classList.toggle('active', i === 0));
@@ -10306,14 +10513,45 @@
         trauma: 'Lump sum for medical, recovery and time out of work'
       };
 
+      // Exclusions: advice-level only. The figure stays on the card, struck through,
+      // with the adviser's reason beneath — so the report shows the need was identified
+      // and consciously not proceeded with.
+      const _exc = (inputs && inputs.exclusions) || {};
+      const excOf = k => (_exc[k] && _exc[k].on) ? exclusionText(_exc[k]) : null;
+      const EXC_RED = [184, 112, 74];
+
+      // Excluded cards need more room for the stamp + reason (up to 3 wrapped lines)
+      const _row1Exc = !!(excOf('life') || excOf('tpd'));
+      const _row2Exc = !!(excOf('ip') || excOf('trauma'));
+      const EXC_EXTRA_H = 14;
       const cardGap = 4;
       const cardW = (W - M * 2 - cardGap) / 2;
-      const cardH = 34;
-      const ipCardH = results.ipSuper ? 44 : 34;
+      const cardH = 34 + (_row1Exc ? EXC_EXTRA_H : 0);
+      const ipCardH = (results.ipSuper ? 44 : 34) + (_row2Exc ? EXC_EXTRA_H : 0);
 
-      function drawCard(cx, cy, w, h, label, value, rationale) {
+      // Strikethrough + EXCLUDED stamp + reason. Call with the amount already drawn.
+      function stampExcluded(cx, w, valueBaselineY, valueText, valueFontSize, bottomY, excl) {
+        doc.setFontSize(valueFontSize);
+        doc.setFont('helvetica', 'bold');
+        const tw = doc.getTextWidth(valueText);
+        doc.setDrawColor(...INK_MID);
+        doc.setLineWidth(0.6);
+        const midY = valueBaselineY - valueFontSize * 0.125;
+        doc.line(cx + w / 2 - tw / 2, midY, cx + w / 2 + tw / 2, midY);
+        doc.setFontSize(7.8);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(...EXC_RED);
+        doc.text('EXCLUDED', cx + w / 2, bottomY, { align: 'center', charSpace: 0.3 });
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(7.2);
+        doc.setTextColor(...INK_MID);
+        const lines = doc.splitTextToSize(excl, w - 8).slice(0, 3);
+        doc.text(lines, cx + w / 2, bottomY + 4.4, { align: 'center' });
+      }
+
+      function drawCard(cx, cy, w, h, label, value, rationale, excl) {
         const r = 3.5, hdrH = 8.5;
-        doc.setFillColor(255, 255, 255);
+        if (excl) doc.setFillColor(246, 248, 250); else doc.setFillColor(255, 255, 255);
         doc.roundedRect(cx, cy, w, h, r, r, 'F');
         drawGradientBanner(cx, cy, w, hdrH, r);
         doc.setDrawColor(...PEACH);
@@ -10325,12 +10563,13 @@
         doc.setFont('helvetica', 'bold');
         doc.text(label.toUpperCase(), cx + w / 2, cy + hdrH / 2, { align: 'center', baseline: 'middle' });
         // Amount
-        doc.setTextColor(...NAVY);
+        doc.setTextColor(...(excl ? INK_MID : NAVY));
         doc.setFontSize(21);
         doc.setFont('helvetica', 'bold');
         doc.text(value, cx + w / 2, cy + hdrH + 11, { align: 'center' });
-        // Rationale
-        if (rationale) {
+        if (excl) {
+          stampExcluded(cx, w, cy + hdrH + 11, value, 21, cy + hdrH + 18.5, excl);
+        } else if (rationale) {
           doc.setTextColor(...INK_MID);
           doc.setFontSize(6.8);
           doc.setFont('helvetica', 'normal');
@@ -10344,14 +10583,15 @@
       }
 
       // Row 1: Life + TPD
-      drawCard(M, y, cardW, cardH, 'Life Cover (Death)', results.life, RAT.life);
-      drawCard(M + cardW + cardGap, y, cardW, cardH, 'Total & Permanent Disability', results.tpd, RAT.tpd);
+      drawCard(M, y, cardW, cardH, 'Life Cover (Death)', results.life, RAT.life, excOf('life'));
+      drawCard(M + cardW + cardGap, y, cardW, cardH, 'Total & Permanent Disability', results.tpd, RAT.tpd, excOf('tpd'));
       y += cardH + cardGap;
 
       // Row 2: IP (with super split) + Trauma
       const ipCx = M, ipCy = y;
       const ipR = 3.5, ipHdrH = 8.5;
-      doc.setFillColor(255, 255, 255);
+      const _ipExc = excOf('ip');
+      if (_ipExc) doc.setFillColor(246, 248, 250); else doc.setFillColor(255, 255, 255);
       doc.roundedRect(ipCx, ipCy, cardW, ipCardH, ipR, ipR, 'F');
       drawGradientBanner(ipCx, ipCy, cardW, ipHdrH, ipR);
       doc.setDrawColor(...PEACH);
@@ -10367,10 +10607,15 @@
       doc.setFontSize(6);
       doc.setFont('helvetica', 'normal');
       doc.text('MONTHLY BENEFIT', ipMid, ipCy + ipHdrH + 5, { align: 'center', baseline: 'middle' });
-      doc.setTextColor(...NAVY);
+      doc.setTextColor(...(_ipExc ? INK_MID : NAVY));
       doc.setFontSize(21);
       doc.setFont('helvetica', 'bold');
       doc.text(results.ip, ipMid, ipCy + ipHdrH + 14.5, { align: 'center' });
+      if (_ipExc) {
+        // Stamp sits below the super split when present, otherwise in the rationale slot
+        stampExcluded(ipCx, cardW, ipCy + ipHdrH + 14.5, results.ip, 21,
+          ipCy + ipHdrH + (results.ipSuper ? 36 : 21), _ipExc);
+      }
       if (results.ipSuper) {
         doc.setDrawColor(215, 228, 240);
         doc.setLineWidth(0.3);
@@ -10383,7 +10628,7 @@
         doc.setFontSize(13);
         doc.setFont('helvetica', 'bold');
         doc.text(results.ipSuper, ipMid, ipCy + ipHdrH + 31, { align: 'center' });
-      } else {
+      } else if (!_ipExc) {
         doc.setTextColor(...INK_MID);
         doc.setFontSize(6.8);
         doc.setFont('helvetica', 'normal');
@@ -10393,7 +10638,7 @@
       doc.setLineWidth(0.35);
       doc.roundedRect(ipCx, ipCy, cardW, ipCardH, ipR, ipR, 'S');
 
-      drawCard(M + cardW + cardGap, y, cardW, ipCardH, 'Trauma Cover', results.trauma, RAT.trauma);
+      drawCard(M + cardW + cardGap, y, cardW, ipCardH, 'Trauma Cover', results.trauma, RAT.trauma, excOf('trauma'));
       y += ipCardH + cardGap;
 
       // Row 3: Child trauma strip
@@ -10402,9 +10647,10 @@
         const ctR = 3.5;
         const ctHdrH = 8.5;
         const ctBodyH = 20;
-        const ctH = ctHdrH + ctBodyH;
+        const _ctExc = excOf('childTrauma');
+        const ctH = ctHdrH + ctBodyH + (_ctExc ? EXC_EXTRA_H : 0);
         // White rounded base (matches drawCard)
-        doc.setFillColor(255, 255, 255);
+        if (_ctExc) doc.setFillColor(246, 248, 250); else doc.setFillColor(255, 255, 255);
         doc.roundedRect(M, y, ctW, ctH, ctR, ctR, 'F');
         // Navy gradient banner at top
         drawGradientBanner(M, y, ctW, ctHdrH, ctR);
@@ -10418,14 +10664,18 @@
         doc.setFont('helvetica', 'bold');
         doc.text('CHILD TRAUMA COVER', M + ctW / 2, y + ctHdrH / 2, { align: 'center', baseline: 'middle' });
         // Body: centered amount on top, italic disclosure below it
-        doc.setTextColor(...NAVY);
+        doc.setTextColor(...(_ctExc ? INK_MID : NAVY));
         doc.setFontSize(21);
         doc.setFont('helvetica', 'bold');
         doc.text('$50,000 per child', M + ctW / 2, y + ctHdrH + 9, { align: 'center' });
-        doc.setTextColor(...INK_MID);
-        doc.setFontSize(6.8);
-        doc.setFont('helvetica', 'italic');
-        doc.text('Final sum subject to client discussion', M + ctW / 2, y + ctHdrH + 15, { align: 'center' });
+        if (_ctExc) {
+          stampExcluded(M, ctW, y + ctHdrH + 9, '$50,000 per child', 21, y + ctHdrH + 15, _ctExc);
+        } else {
+          doc.setTextColor(...INK_MID);
+          doc.setFontSize(6.8);
+          doc.setFont('helvetica', 'italic');
+          doc.text('Final sum subject to client discussion', M + ctW / 2, y + ctHdrH + 15, { align: 'center' });
+        }
         // Outer border (matches drawCard)
         doc.setDrawColor(200, 218, 234);
         doc.setLineWidth(0.35);
